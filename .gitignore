@@ -1,0 +1,15 @@
+# Java build output
+/build/
+/dist/
+*.class
+
+# NetBeans user-specific settings
+/nbproject/private/
+
+# IDE metadata
+/.idea/
+*.iml
+
+# OS-generated files
+.DS_Store
+Thumbs.db

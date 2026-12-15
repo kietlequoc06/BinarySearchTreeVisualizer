@@ -1,0 +1,588 @@
+package BSTree;
+
+import java.awt.GraphicsEnvironment;
+import java.util.List;
+import java.util.Scanner;
+import javax.swing.SwingUtilities;
+
+/**
+ * Main class: handles the menu and user input/output.
+ */
+public class Main {
+
+    private static final Scanner sc = new Scanner(System.in);
+
+    // Tree visualization window
+    private static TreeWindow window = null;
+
+    /**
+     * Starts the Binary Search Tree program.
+     *
+     * @param args command-line arguments
+     */
+    public static void main(String[] args) {
+        BinarySearchTree tree = new BinarySearchTree();
+        showTree(tree, null);
+
+        int choice;
+        do {
+            printMenu();
+            choice = readInt("Choice: ");
+            System.out.println();
+
+            switch (choice) {
+                // ==================== Module 1: Insert & Delete ====================
+                case 1: {
+                    Integer addKey = readIntOrCancel(
+                            "Enter a value to insert (C to cancel): ");
+
+                    if (addKey == null) {
+                        System.out.println("Insert operation cancelled.");
+                        break;
+                    }
+
+                    if (tree.insert(addKey)) {
+                        System.out.println("Inserted " + addKey + ".");
+                        showTree(tree, null);
+                    } else {
+                        System.out.println("Value " + addKey
+                                + " already exists. Nothing was added.");
+                    }
+                    break;
+                }
+
+                case 2: {
+                    int[] values = readIntSequenceOrCancel(
+                            "Enter values separated by spaces (C to cancel): ");
+
+                    if (values == null) {
+                        System.out.println("Insert sequence operation cancelled.");
+                        break;
+                    }
+
+                    int inserted = tree.insertSequence(values);
+                    int skipped = values.length - inserted;
+
+                    System.out.println("Inserted " + inserted + " value(s).");
+
+                    if (skipped > 0) {
+                        System.out.println("Skipped " + skipped
+                                + " duplicate value(s).");
+                    }
+
+                    if (inserted > 0) {
+                        showTree(tree, null);
+                    }
+                    break;
+                }
+
+                case 3: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer delKey = readIntOrCancel(
+                            "Enter a value to delete (C to cancel): ");
+
+                    if (delKey == null) {
+                        System.out.println("Delete operation cancelled.");
+                        break;
+                    }
+
+                    if (tree.delete(delKey)) {
+                        System.out.println("Deleted " + delKey + ".");
+                        showTree(tree, null);
+                    } else {
+                        System.out.println("Value " + delKey
+                                + " is not in the tree.");
+                    }
+                    break;
+                }
+
+                case 4:
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is already empty.");
+                    } else {
+                        tree.clear();
+                        System.out.println("The whole tree has been cleared.");
+                        showTree(tree, null);
+                    }
+                    break;
+
+                // ==================== Module 2: Search & Query ====================
+                case 5: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer findKey = readIntOrCancel(
+                            "Enter a value to find (C to cancel): ");
+
+                    if (findKey == null) {
+                        System.out.println("Find operation cancelled.");
+                        break;
+                    }
+
+                    boolean found = tree.search(findKey) != null;
+
+                    System.out.println(found
+                            ? "Found " + findKey + " in the tree."
+                            : "Value " + findKey + " was not found in the tree.");
+
+                    showTree(tree, found ? findKey : null);
+                    break;
+                }
+
+                case 6: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer key = readIntOrCancel(
+                            "Enter a node value to find parent/child (C to cancel): ");
+
+                    if (key == null) {
+                        System.out.println("Find parent/child operation cancelled.");
+                        break;
+                    }
+
+                    Node node = tree.search(key);
+                    if (node == null) {
+                        System.out.println("Value " + key + " was not found in the tree.");
+                    } else {
+                        Node parent = tree.findParent(key);
+                        System.out.println("Node        : " + node.key);
+                        System.out.println("Parent      : " + (parent != null ? parent.key : "None (Root node)"));
+                        System.out.println("Left child  : " + (node.left != null ? node.left.key : "None"));
+                        System.out.println("Right child : " + (node.right != null ? node.right.key : "None"));
+                        showTree(tree, key);
+                    }
+                    break;
+                }
+
+                case 7: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer key = readIntOrCancel(
+                            "Enter a node value to find successor/predecessor (C to cancel): ");
+
+                    if (key == null) {
+                        System.out.println("Find successor/predecessor operation cancelled.");
+                        break;
+                    }
+
+                    if (tree.search(key) == null) {
+                        System.out.println("Value " + key + " was not found in the tree.");
+                    } else {
+                        Node pred = tree.findPredecessor(key);
+                        Node succ = tree.findSuccessor(key);
+                        System.out.println("Node        : " + key);
+                        System.out.println("Predecessor : " + (pred != null ? pred.key : "None"));
+                        System.out.println("Successor   : " + (succ != null ? succ.key : "None"));
+                        showTree(tree, key);
+                    }
+                    break;
+                }
+
+                case 8:
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                    } else {
+                        System.out.println("Minimum: " + tree.min());
+                        System.out.println("Maximum: " + tree.max());
+                    }
+                    break;
+
+                // ==================== Module 3: Traversal & Metrics ====================
+                case 9:
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                    } else {
+                        System.out.println("Preorder   (NLR): " + tree.preOrder());
+                        System.out.println("Inorder    (LNR): " + tree.inOrder());
+                        System.out.println("Postorder  (LRN): " + tree.postOrder());
+                        System.out.println("Level-order     : " + tree.levelOrder());
+                    }
+                    break;
+
+                case 10:
+                    System.out.println("Total Nodes : " + tree.countNodes());
+                    System.out.println("Height      : " + tree.height());
+                    break;
+
+                case 11:
+                    System.out.println("Leaf Nodes     : " + tree.countLeafNodes());
+                    break;
+
+                case 12:
+                    System.out.println("Internal Nodes : " + tree.countInternalNodes());
+                    break;
+
+                case 13: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer level = readIntOrCancel(
+                            "Enter level to count (root is at level 1, C to cancel): ");
+
+                    if (level == null) {
+                        System.out.println("Count nodes at level operation cancelled.");
+                        break;
+                    }
+
+                    if (level < 1) {
+                        System.out.println("Level must be greater than or equal to 1.");
+                        break;
+                    }
+
+                    int count = tree.countNodesAtLevel(level);
+                    System.out.println("Nodes at level " + level + " : " + count);
+                    if (count > 0) {
+                        List<Integer> nodes = tree.getNodesAtLevel(level);
+                        StringBuilder sb = new StringBuilder();
+                        for (int k : nodes) {
+                            sb.append(k).append(' ');
+                        }
+                        System.out.println("Values at level " + level + ": " + sb.toString().trim());
+                    }
+                    break;
+                }
+
+                // ==================== Module 4: Advanced Algorithms ====================
+                case 14: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    int total = tree.countNodes();
+                    Integer k = readIntOrCancel(
+                            "Enter k (1 to " + total + ", C to cancel): ");
+
+                    if (k == null) {
+                        System.out.println("Find k-th smallest element operation cancelled.");
+                        break;
+                    }
+
+                    if (k < 1 || k > total) {
+                        System.out.println("Invalid rank k. Must be between 1 and " + total + ".");
+                        break;
+                    }
+
+                    Node kth = tree.findKthSmallest(k);
+                    System.out.println("The " + k + "-th smallest element is: " + kth.key);
+                    showTree(tree, kth.key);
+                    break;
+                }
+
+                case 15: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer low = readIntOrCancel("Enter lower bound L (C to cancel): ");
+                    if (low == null) {
+                        System.out.println("Range search operation cancelled.");
+                        break;
+                    }
+
+                    Integer high = readIntOrCancel("Enter upper bound R (C to cancel): ");
+                    if (high == null) {
+                        System.out.println("Range search operation cancelled.");
+                        break;
+                    }
+
+                    if (low > high) {
+                        System.out.println("Notice: L (" + low + ") > R (" + high
+                                + "). Swapping bounds to [" + high + ", " + low + "].");
+                        int temp = low;
+                        low = high;
+                        high = temp;
+                    }
+
+                    List<Integer> inRange = tree.rangeSearch(low, high);
+                    System.out.println("Nodes in range [" + low + ", " + high
+                            + "] (" + inRange.size() + " found):");
+                    if (inRange.isEmpty()) {
+                        System.out.println("No nodes found in this range.");
+                    } else {
+                        StringBuilder sb = new StringBuilder();
+                        for (int val : inRange) {
+                            sb.append(val).append(' ');
+                        }
+                        System.out.println("Values : " + sb.toString().trim());
+                    }
+                    break;
+                }
+
+                case 16: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty.");
+                        break;
+                    }
+
+                    Integer n1 = readIntOrCancel("Enter first node value n1 (C to cancel): ");
+                    if (n1 == null) {
+                        System.out.println("Find LCA operation cancelled.");
+                        break;
+                    }
+
+                    Integer n2 = readIntOrCancel("Enter second node value n2 (C to cancel): ");
+                    if (n2 == null) {
+                        System.out.println("Find LCA operation cancelled.");
+                        break;
+                    }
+
+                    boolean found1 = tree.search(n1) != null;
+                    boolean found2 = tree.search(n2) != null;
+
+                    if (!found1 && !found2) {
+                        System.out.println("Both values " + n1 + " and " + n2 + " were not found in the tree.");
+                        break;
+                    }
+                    if (!found1) {
+                        System.out.println("Value " + n1 + " was not found in the tree.");
+                        break;
+                    }
+                    if (!found2) {
+                        System.out.println("Value " + n2 + " was not found in the tree.");
+                        break;
+                    }
+
+                    Node lca = tree.findLCA(n1, n2);
+                    System.out.println("Lowest Common Ancestor (LCA) of " + n1 + " and " + n2 + " is: " + lca.key);
+                    showTree(tree, lca.key);
+                    break;
+                }
+
+                // ==================== Module 5: File I/O ====================
+                case 17: {
+                    System.out.print("Enter file path (press Enter for 'bst_data.txt', C to cancel): ");
+                    String path = sc.nextLine().trim();
+
+                    if (path.equalsIgnoreCase("C")) {
+                        System.out.println("Import operation cancelled.");
+                        break;
+                    }
+
+                    if (path.isEmpty()) {
+                        path = "bst_data.txt";
+                    }
+
+                    try {
+                        int[] result = tree.importFromFile(path);
+                        System.out.println("Imported " + result[0] + " value(s) from '" + path + "'.");
+                        if (result[1] > 0) {
+                            System.out.println("Skipped " + result[1] + " duplicate value(s).");
+                        }
+                        if (result[0] > 0) {
+                            showTree(tree, null);
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Failed to import: " + e.getMessage());
+                    }
+                    break;
+                }
+
+                case 18: {
+                    if (tree.isEmpty()) {
+                        System.out.println("The tree is empty. Nothing to export.");
+                        break;
+                    }
+
+                    System.out.print("Enter export file path (press Enter for 'bst_export.txt', C to cancel): ");
+                    String path = sc.nextLine().trim();
+
+                    if (path.equalsIgnoreCase("C")) {
+                        System.out.println("Export operation cancelled.");
+                        break;
+                    }
+
+                    if (path.isEmpty()) {
+                        path = "bst_export.txt";
+                    }
+
+                    try {
+                        tree.exportTraversalsToFile(path);
+                        System.out.println("Successfully exported tree traversals to '" + path + "'.");
+                    } catch (Exception e) {
+                        System.out.println("Failed to export: " + e.getMessage());
+                    }
+                    break;
+                }
+
+                // ==================== Exit ====================
+                case 19:
+                    if (!GraphicsEnvironment.isHeadless()) {
+                        SwingUtilities.invokeLater(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (window != null) {
+                                    window.dispose();
+                                }
+                            }
+                        });
+                    }
+                    System.out.println("Goodbye.");
+                    break;
+
+                default:
+                    System.out.println(
+                            "Invalid choice. Please enter a number from 1 to 19.");
+            }
+        } while (choice != 19);
+    }
+
+    /**
+     * Displays the tree in a separate window.
+     *
+     * @param tree the binary search tree
+     * @param highlightKey the key to highlight, or null
+     */
+    private static void showTree(final BinarySearchTree tree, final Integer highlightKey) {
+        if (GraphicsEnvironment.isHeadless()) {
+            tree.display();
+            return;
+        }
+
+        // Create and update Swing components on the Event Dispatch Thread.
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                if (window == null || !window.isDisplayable()) {
+                    window = new TreeWindow(tree);
+                }
+
+                window.showTree(highlightKey);
+            }
+        });
+    }
+
+    /**
+     * Prints the main menu.
+     */
+    private static void printMenu() {
+        System.out.println("\n================ BINARY SEARCH TREE MENU ================");
+        System.out.println("--- [Module 1: Insert & Delete] ---");
+        System.out.println("1. Insert a value");
+        System.out.println("2. Insert a sequence of values");
+        System.out.println("3. Delete a value");
+        System.out.println("4. Delete the whole tree");
+        System.out.println();
+        System.out.println("--- [Module 2: Search & Query] ---");
+        System.out.println("5. Find a node");
+        System.out.println("6. Find parent / child");
+        System.out.println("7. Find successor / predecessor");
+        System.out.println("8. Find minimum / maximum");
+        System.out.println();
+        System.out.println("--- [Module 3: Traversal & Metrics] ---");
+        System.out.println("9. Traverse the tree (Pre, In, Post, Level-order)");
+        System.out.println("10. Count total nodes and height");
+        System.out.println("11. Count leaf nodes");
+        System.out.println("12. Count internal nodes");
+        System.out.println("13. Count nodes at a specific level");
+        System.out.println();
+        System.out.println("--- [Module 4: Advanced Algorithms] ---");
+        System.out.println("14. Find the k-th smallest element");
+        System.out.println("15. Find nodes in range [L, R]");
+        System.out.println("16. Find Lowest Common Ancestor (LCA)");
+        System.out.println();
+        System.out.println("--- [Module 5: File I/O] ---");
+        System.out.println("17. Import tree data from a text file (.txt)");
+        System.out.println("18. Export tree traversals to a text file (.txt)");
+        System.out.println();
+        System.out.println("---------------------------------------------------------");
+        System.out.println("19. Exit");
+        System.out.println("=========================================================");
+    }
+
+    /**
+     * Reads an integer from the user.
+     *
+     * @param prompt the input message
+     * @return the entered integer
+     */
+    private static int readInt(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = sc.nextLine().trim();
+
+            try {
+                return Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid integer.");
+            }
+        }
+    }
+
+    /**
+     * Reads an integer or cancels the current operation.
+     *
+     * @param prompt the input message
+     * @return the entered integer, or null if cancelled
+     */
+    private static Integer readIntOrCancel(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = sc.nextLine().trim();
+
+            if (line.equalsIgnoreCase("C")) {
+                return null;
+            }
+
+            try {
+                return Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println(
+                        "Please enter a valid integer or C to cancel.");
+            }
+        }
+    }
+
+    /**
+     * Reads and validates a sequence of integers.
+     *
+     * @param prompt the input message
+     * @return the integer array, or null if cancelled
+     */
+    private static int[] readIntSequenceOrCancel(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = sc.nextLine().trim();
+
+            if (line.equalsIgnoreCase("C")) {
+                return null;
+            }
+
+            // Accept only integers separated by spaces.
+            if (!line.matches("[+-]?\\d+(\\s+[+-]?\\d+)*")) {
+                System.out.println(
+                        "Invalid format. Enter integers separated by spaces.");
+                continue;
+            }
+
+            String[] parts = line.split("\\s+");
+            int[] values = new int[parts.length];
+
+            try {
+                for (int i = 0; i < parts.length; i++) {
+                    values[i] = Integer.parseInt(parts[i]);
+                }
+
+                return values;
+            } catch (NumberFormatException e) {
+                System.out.println(
+                        "Invalid integer. Please enter values within the integer range.");
+            }
+        }
+    }
+}
