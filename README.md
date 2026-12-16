@@ -15,6 +15,38 @@ A Java desktop application for exploring the operations and structure of a **Bin
 
 See the [User Guide](docs/USER_GUIDE.md) for menu details and [Architecture](docs/ARCHITECTURE.md) for the code structure.
 
+## Screenshots / Demo
+
+### Application Overview
+
+![Application overview showing the console menu and Swing BST visualization](images/Overview.png)
+
+*Main console menu alongside the live Java Swing window displaying the current Binary Search Tree.*
+
+### Insert Node
+
+![Inserting node 20 into the Binary Search Tree](images/InsertDemo.png)
+
+*Inserting a new key (`20`) via the console menu and immediately updating the visual tree structure.*
+
+### Search & Node Highlighting
+
+![Searching for node 15 and highlighting it in the tree](images/SearchHighlight.png)
+
+*Searching for a target key (`15`) and highlighting the matched node directly in the Swing window.*
+
+### Delete Node
+
+![Deleting root node 10 and updating tree links](images/DeleteDemo.png)
+
+*Deleting a key (`10`) and restructuring the tree links in real time using its in-order successor (`13`).*
+
+### Tree Traversals
+
+![Displaying Preorder, Inorder, Postorder, and Level-order traversals](images/Traversal.png)
+
+*Printing Pre-order, In-order, Post-order, and Level-order traversal sequences for the current tree.*
+
 ## Tech Stack
 
 - Java
