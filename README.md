@@ -131,3 +131,7 @@ BinarySearchTreeVisualizer/
 ## Team Project
 
 Developed by a team of three students as a university project. The project demonstrates data-structure implementation, algorithmic queries, file handling, and Java desktop UI development.
+
+## License
+
+This project was developed for educational and portfolio purposes.
