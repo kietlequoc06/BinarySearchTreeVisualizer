@@ -190,7 +190,14 @@ public class Main {
                         System.out.println("Parent      : " + (parent != null ? parent.key : "None (Root node)"));
                         System.out.println("Left child  : " + (node.left != null ? node.left.key : "None"));
                         System.out.println("Right child : " + (node.right != null ? node.right.key : "None"));
-                        showTree(tree, key);
+                        System.out.println("Right child : " + (node.right != null ? node.right.key : "None"));
+                        System.out.println("Highlight   : Blue = Node | Orange = Parent | Green = Child");
+
+                        Integer pKey = (parent != null) ? parent.key : null;
+                        Integer lKey = (node.left != null) ? node.left.key : null;
+                        Integer rKey = (node.right != null) ? node.right.key : null;
+                        showTreeRelations(tree, key, pKey, lKey, rKey);
+
                     }
                     break;
                 }
@@ -527,6 +534,30 @@ public class Main {
         System.setIn(console.getIn());        // Scanner <- gõ trong khung
         sc = new Scanner(System.in, "UTF-8");
 
+    }
+
+    /**
+     * Displays the tree window with distinct highlights for the target node,
+     * its parent, and its children.
+     *
+     * @param tree the binary search tree
+     * @param highlightKey the target key to highlight, or null
+     * @param parentKey the parent key to highlight, or null
+     * @param leftKey the left child key to highlight, or null
+     * @param rightKey the right child key to highlight, or null
+     */
+    private static void showTreeRelations(final BinarySearchTree tree, final Integer highlightKey,
+            final Integer parentKey, final Integer leftKey, final Integer rightKey) {
+        if (window == null) {
+            tree.display();
+            return;
+        }
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                window.showTreeRelations(highlightKey, parentKey, leftKey, rightKey);
+            }
+        });
     }
 
 // [NEW] Xóa màn hình output
