@@ -27,43 +27,39 @@ import javax.swing.text.DefaultCaret;
 import javax.swing.text.DocumentFilter;
 
 /**
- * Màn hình "console" nằm ngay trong cửa sổ Java.
+ * Embedded interactive console panel inside the Swing application window.
  *
- * Cách hoạt động: - System.out -> chữ được ghi vào khung này (xem
- * AreaOutputStream) - System.in -> chữ người dùng gõ ngay sau "Choice: " rồi
- * nhấn Enter sẽ được đưa cho Scanner trong Main (xem QueueInputStream)
- *
- * Chỉ có MỘT khung chữ duy nhất (JTextArea): + Phần chương trình in ra : bị
- * khóa, không sửa/xóa được + Phần sau dòng cuối cùng : người dùng gõ được
- * (giống console thật)
+ * <p>Provides a fixed read-only menu header and an interactive text area wired
+ * to standard input and output streams:
+ * <ul>
+ *   <li>Program output written to {@link #getOut()} is appended to the text area
+ *       and locked against user edits.</li>
+ *   <li>User input typed after the locked output region is submitted on Enter
+ *       and exposed through {@link #getIn()}.</li>
+ * </ul>
  */
 public class ConsolePanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
     private static final String CHARSET = "UTF-8";
 
-    private final JTextArea menuArea = new JTextArea();   //khung menu cố định phía trên
-    // Khung hiển thị + nhập liệu
+    private final JTextArea menuArea = new JTextArea();
     private final JTextArea outputArea = new JTextArea();
-
-    // Hàng đợi chứa các byte người dùng đã gõ, Scanner sẽ đọc từ đây
     private final QueueInputStream in = new QueueInputStream();
-
-    // PrintStream để gán cho System.setOut(...)
     private final PrintStream out;
 
-    // Vị trí bắt đầu được phép gõ. Mọi chữ có vị trí < inputStart là chữ của
-    // chương trình, bị khóa. Giá trị này được cập nhật mỗi khi chương trình in thêm chữ.
     private int inputStart = 0;
-
-    // true  = chương trình đang tự ghi chữ (bỏ qua bộ lọc khóa)
-    // false = người dùng đang gõ (áp dụng bộ lọc khóa)
     private boolean programmatic = false;
 
+    /**
+     * Constructs the console panel, configures the menu and output areas,
+     * attaches input protection and key bindings, and initializes the output stream.
+     */
     public ConsolePanel() {
         super(new BorderLayout(0, 4));
         setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        // [NEW] Khung menu: chỉ đọc, luôn nằm trên cùng, cao vừa đúng số dòng
+
+        // Configure read-only fixed menu area at the top.
         menuArea.setEditable(false);
         menuArea.setFocusable(false);
         menuArea.setFont(new Font(Font.MONOSPACED, Font.BOLD, 15));
@@ -71,17 +67,16 @@ public class ConsolePanel extends JPanel {
         menuArea.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         add(menuArea, BorderLayout.NORTH);
 
-        // Cấu hình khung chữ 
-        outputArea.setEditable(true);               // cho phép gõ (bị giới hạn bởi bộ lọc bên dưới)
-        outputArea.setLineWrap(true);               // tự xuống dòng khi dài
+        // Configure interactive output and input text area.
+        outputArea.setEditable(true);
+        outputArea.setLineWrap(true);
         outputArea.setWrapStyleWord(true);
         outputArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 15));
         outputArea.setBackground(new Color(250, 250, 250));
-        // Luôn tự cuộn xuống cuối khi có chữ mới
         ((DefaultCaret) outputArea.getCaret()).setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
         add(new JScrollPane(outputArea), BorderLayout.CENTER);
 
-        //Bộ lọc: chỉ cho sửa phía sau inputStart
+        // Lock all text written before inputStart so only user input can be modified.
         ((AbstractDocument) outputArea.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
             public void insertString(FilterBypass fb, int offset, String s, AttributeSet a)
@@ -102,28 +97,26 @@ public class ConsolePanel extends JPanel {
             @Override
             public void remove(FilterBypass fb, int offset, int length)
                     throws BadLocationException {
-                // Chặn Backspace/Delete xóa vào phần chữ của chương trình
                 if (programmatic || offset >= inputStart) {
                     super.remove(fb, offset, length);
                 }
             }
         });
 
-        // Nhấn Enter: gửi phần vừa gõ cho Scanner
+        // Submit the current input line when Enter is pressed.
         outputArea.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "submit");
         outputArea.getActionMap().put("submit", new AbstractAction() {
             private static final long serialVersionUID = 1L;
 
             @Override
             public void actionPerformed(ActionEvent e) {
-                // Lấy đúng phần người dùng vừa gõ (từ inputStart tới cuối)
                 String text = outputArea.getText().substring(inputStart);
-                appendNow("\n");           // xuống dòng giống console thật
-                in.feed(text + "\n");      // đưa cho Scanner đang chờ trong Main
+                appendNow("\n");
+                in.feed(text + "\n");
             }
         });
 
-        //Click chuột đâu cũng đưa con trỏ về cuối để gõ tiếp
+        // Move caret to the end on mouse release to keep typing at the active input position.
         outputArea.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseReleased(MouseEvent e) {
@@ -131,7 +124,6 @@ public class ConsolePanel extends JPanel {
             }
         });
 
-        // ---------- Tạo PrintStream trỏ vào khung chữ ----------
         try {
             out = new PrintStream(new AreaOutputStream(), true, CHARSET);
         } catch (UnsupportedEncodingException ex) {
@@ -140,28 +132,33 @@ public class ConsolePanel extends JPanel {
     }
 
     /**
-     * Dùng cho System.setOut(...) : println/print sẽ hiện trong khung này.
+     * Returns the {@link PrintStream} bound to this panel's output area, suitable
+     * for use with {@link System#setOut(PrintStream)}.
+     *
+     * @return the output print stream
      */
     public PrintStream getOut() {
         return out;
     }
 
     /**
-     * Dùng cho System.setIn(...) : Scanner sẽ đọc chữ người dùng gõ trong khung
-     * này.
+     * Returns the {@link InputStream} providing lines submitted by the user,
+     * suitable for use with {@link System#setIn(InputStream)}.
+     *
+     * @return the console input stream
      */
     public InputStream getIn() {
         return in;
     }
 
     /**
-     * Xóa sạch màn hình (gọi mỗi khi người dùng chọn chức năng mới).
+     * Clears all text from the output area and resets the locked input offset.
      */
     public void clear() {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                programmatic = true;      // cho phép xóa phần chữ bị khóa
+                programmatic = true;
                 outputArea.setText("");
                 programmatic = false;
                 inputStart = 0;
@@ -170,7 +167,10 @@ public class ConsolePanel extends JPanel {
     }
 
     /**
-     * [NEW] Đổi nội dung khung menu (không đụng tới khung output).
+     * Updates the text displayed in the fixed menu header without modifying the
+     * output area.
+     *
+     * @param text the menu text to display
      */
     public void setMenu(final String text) {
         SwingUtilities.invokeLater(new Runnable() {
@@ -184,15 +184,16 @@ public class ConsolePanel extends JPanel {
     }
 
     /**
-     * Đưa con trỏ vào khung để người dùng gõ được ngay khi mở chương trình.
+     * Requests keyboard focus for the interactive console text area.
      */
     public void focusInput() {
         outputArea.requestFocusInWindow();
     }
 
     /**
-     * Thêm chữ của chương trình vào cuối khung (luôn chạy trên luồng giao
-     * diện).
+     * Schedules text to be appended to the output area on the Event Dispatch Thread.
+     *
+     * @param s the text to append
      */
     private void appendText(final String s) {
         SwingUtilities.invokeLater(new Runnable() {
@@ -204,9 +205,10 @@ public class ConsolePanel extends JPanel {
     }
 
     /**
-     * Ghi chữ vào cuối khung, rồi đánh dấu "từ đây trở đi là chỗ người dùng
-     * gõ". Chỉ được gọi trên luồng giao diện (trong invokeLater hoặc trong sự
-     * kiện phím).
+     * Appends text directly to the output area and advances the locked input boundary.
+     * Must be invoked on the Event Dispatch Thread.
+     *
+     * @param s the text to append
      */
     private void appendNow(String s) {
         programmatic = true;
@@ -216,15 +218,29 @@ public class ConsolePanel extends JPanel {
         outputArea.setCaretPosition(inputStart);
     }
 
-    // OutputStream -> khung chữ
-    // Mọi thứ Main in ra bằng System.out sẽ đi qua class này
+    /**
+     * Output stream that forwards written bytes as UTF-8 text to the console
+     * output area.
+     */
     private class AreaOutputStream extends OutputStream {
 
+        /**
+         * Writes a single byte to the console output area.
+         *
+         * @param b the byte to write
+         */
         @Override
         public void write(int b) {
             write(new byte[]{(byte) b}, 0, 1);
         }
 
+        /**
+         * Writes a slice of bytes decoded as UTF-8 to the console output area.
+         *
+         * @param b the byte buffer
+         * @param off the starting offset in the buffer
+         * @param len the number of bytes to write
+         */
         @Override
         public void write(byte[] b, int off, int len) {
             try {
@@ -235,13 +251,18 @@ public class ConsolePanel extends JPanel {
         }
     }
 
-    // Chữ người dùng gõ -> InputStream cho Scanner
+    /**
+     * Blocking {@link InputStream} backed by a queue of bytes submitted from
+     * the console UI.
+     */
     private static class QueueInputStream extends InputStream {
 
         private final BlockingQueue<Integer> queue = new LinkedBlockingQueue<Integer>();
 
         /**
-         * Đưa chữ người dùng vừa gõ vào hàng đợi cho Scanner đọc.
+         * Enqueues the UTF-8 bytes of the given string for reading.
+         *
+         * @param s the input string to enqueue
          */
         void feed(String s) {
             try {
@@ -254,7 +275,10 @@ public class ConsolePanel extends JPanel {
         }
 
         /**
-         * Đọc 1 byte: chờ (block) tới khi người dùng gõ xong và nhấn Enter.
+         * Reads the next byte from the queue, blocking until input is available.
+         *
+         * @return the next byte as an unsigned integer (0-255), or {@code -1} if interrupted
+         * @throws IOException if an I/O error occurs
          */
         @Override
         public int read() throws IOException {
@@ -267,8 +291,14 @@ public class ConsolePanel extends JPanel {
         }
 
         /**
-         * Scanner đọc theo mảng: chờ byte đầu, rồi lấy thêm những byte đang có
-         * sẵn.
+         * Reads up to {@code len} bytes into the target buffer, blocking for the
+         * first byte and then draining any immediately available bytes.
+         *
+         * @param b the destination byte array
+         * @param off the starting offset in {@code b}
+         * @param len the maximum number of bytes to read
+         * @return the number of bytes read, or {@code -1} if interrupted before reading any byte
+         * @throws IOException if an I/O error occurs
          */
         @Override
         public int read(byte[] b, int off, int len) throws IOException {
@@ -287,6 +317,5 @@ public class ConsolePanel extends JPanel {
             }
             return count;
         }
-
     }
 }
