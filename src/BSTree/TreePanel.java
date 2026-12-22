@@ -27,6 +27,9 @@ public class TreePanel extends JPanel {
 
     private final transient BinarySearchTree tree;
     private Integer highlightKey = null;
+    private Integer parentKey = null;
+    private Integer leftChildKey = null;
+    private Integer rightChildKey = null;
 
     private final transient Map<Node, Point> positions = new HashMap<Node, Point>();
     private int column;
@@ -48,6 +51,25 @@ public class TreePanel extends JPanel {
      */
     public void setHighlight(Integer key) {
         this.highlightKey = key;
+        this.parentKey = null;
+        this.leftChildKey = null;
+        this.rightChildKey = null;
+    }
+
+    /**
+     * Sets the target node, its parent, and its children to highlight with
+     * distinct colors (blue for target, orange for parent, green for children).
+     *
+     * @param key the target key to highlight, or null
+     * @param parentKey the parent key to highlight, or null
+     * @param leftKey the left child key to highlight, or null
+     * @param rightKey the right child key to highlight, or null
+     */
+    public void setHighlightRelations(Integer key, Integer parentKey, Integer leftKey, Integer rightKey) {
+        this.highlightKey = key;
+        this.parentKey = parentKey;
+        this.leftChildKey = leftKey;
+        this.rightChildKey = rightKey;
     }
 
     /**
@@ -108,16 +130,32 @@ public class TreePanel extends JPanel {
      * @param depth the current depth
      */
     private void layout(Node node, int depth) {
-        class Visit { final Node node; final int depth; Visit(Node n, int d){node=n;depth=d;} }
-        java.util.Deque<Visit> stack=new java.util.ArrayDeque<>();
-        Node current=node; int currentDepth=depth;
-        while(current!=null || !stack.isEmpty()){
-            while(current!=null){stack.push(new Visit(current,currentDepth));current=current.left;currentDepth++;}
-            Visit visit=stack.pop();
-            int x=MARGIN+column*H_STEP+DIAMETER/2;
-            int y=MARGIN+visit.depth*V_STEP+DIAMETER/2;
-            positions.put(visit.node,new Point(x,y)); column++;
-            current=visit.node.right; currentDepth=visit.depth+1;
+        class Visit {
+
+            final Node node;
+            final int depth;
+
+            Visit(Node n, int d) {
+                node = n;
+                depth = d;
+            }
+        }
+        java.util.Deque<Visit> stack = new java.util.ArrayDeque<>();
+        Node current = node;
+        int currentDepth = depth;
+        while (current != null || !stack.isEmpty()) {
+            while (current != null) {
+                stack.push(new Visit(current, currentDepth));
+                current = current.left;
+                currentDepth++;
+            }
+            Visit visit = stack.pop();
+            int x = MARGIN + column * H_STEP + DIAMETER / 2;
+            int y = MARGIN + visit.depth * V_STEP + DIAMETER / 2;
+            positions.put(visit.node, new Point(x, y));
+            column++;
+            current = visit.node.right;
+            currentDepth = visit.depth + 1;
         }
     }
 
@@ -128,12 +166,22 @@ public class TreePanel extends JPanel {
      * @param node the current node
      */
     private void drawEdges(Graphics2D g2, Node node) {
-        java.util.Deque<Node> stack=new java.util.ArrayDeque<>(); stack.push(node);
-        g2.setColor(new Color(100,120,135));
-        while(!stack.isEmpty()){
-            Node current=stack.pop(); Point parent=positions.get(current);
-            if(current.left!=null){Point child=positions.get(current.left);g2.drawLine(parent.x,parent.y,child.x,child.y);stack.push(current.left);}
-            if(current.right!=null){Point child=positions.get(current.right);g2.drawLine(parent.x,parent.y,child.x,child.y);stack.push(current.right);}
+        java.util.Deque<Node> stack = new java.util.ArrayDeque<>();
+        stack.push(node);
+        g2.setColor(new Color(100, 120, 135));
+        while (!stack.isEmpty()) {
+            Node current = stack.pop();
+            Point parent = positions.get(current);
+            if (current.left != null) {
+                Point child = positions.get(current.left);
+                g2.drawLine(parent.x, parent.y, child.x, child.y);
+                stack.push(current.left);
+            }
+            if (current.right != null) {
+                Point child = positions.get(current.right);
+                g2.drawLine(parent.x, parent.y, child.x, child.y);
+                stack.push(current.right);
+            }
         }
     }
 
@@ -144,20 +192,44 @@ public class TreePanel extends JPanel {
      * @param node the current node
      */
     private void drawNodes(Graphics2D g2, Node node) {
-        java.util.Deque<Node> stack=new java.util.ArrayDeque<>(); stack.push(node);
-        while(!stack.isEmpty()){
-            Node current=stack.pop(); Point p=positions.get(current);
-            int x=p.x-DIAMETER/2, y=p.y-DIAMETER/2;
-            boolean highlighted=highlightKey!=null && highlightKey.intValue()==current.key;
-            g2.setColor(highlighted?new Color(0,51,255):Color.WHITE);
-            g2.fillOval(x,y,DIAMETER,DIAMETER);
-            g2.setColor(new Color(100,120,135)); g2.drawOval(x,y,DIAMETER,DIAMETER);
-            g2.setColor(highlighted?Color.WHITE:new Color(60,60,60));
-            String text=String.valueOf(current.key); FontMetrics fm=g2.getFontMetrics();
-            int tx=p.x-fm.stringWidth(text)/2; int ty=p.y+(fm.getAscent()-fm.getDescent())/2;
-            g2.drawString(text,tx,ty);
-            if(current.right!=null)stack.push(current.right);
-            if(current.left!=null)stack.push(current.left);
+        java.util.Deque<Node> stack = new java.util.ArrayDeque<>();
+        stack.push(node);
+        while (!stack.isEmpty()) {
+            Node current = stack.pop();
+            Point p = positions.get(current);
+            int x = p.x - DIAMETER / 2, y = p.y - DIAMETER / 2;
+            Color fillColor = Color.WHITE;
+            Color textColor = new Color(60, 60, 60);
+
+            if (highlightKey != null && highlightKey.intValue() == current.key) {
+                fillColor = new Color(0, 51, 255);      // Bule: Find node
+                textColor = Color.WHITE;
+            } else if (parentKey != null && parentKey.intValue() == current.key) {
+                fillColor = new Color(255, 152, 0);     // Orange: Parent node
+                textColor = Color.WHITE;
+            } else if ((leftChildKey != null && leftChildKey.intValue() == current.key)
+                    || (rightChildKey != null && rightChildKey.intValue() == current.key)) {
+                fillColor = new Color(46, 175, 80);     // Green: 2 childs node
+                textColor = Color.WHITE;
+            }
+
+            g2.setColor(fillColor);
+            g2.fillOval(x, y, DIAMETER, DIAMETER);
+            g2.setColor(new Color(100, 120, 135));
+            g2.drawOval(x, y, DIAMETER, DIAMETER);
+            g2.setColor(textColor);
+
+            String text = String.valueOf(current.key);
+            FontMetrics fm = g2.getFontMetrics();
+            int tx = p.x - fm.stringWidth(text) / 2;
+            int ty = p.y + (fm.getAscent() - fm.getDescent()) / 2;
+            g2.drawString(text, tx, ty);
+            if (current.right != null) {
+                stack.push(current.right);
+            }
+            if (current.left != null) {
+                stack.push(current.left);
+            }
         }
     }
 }

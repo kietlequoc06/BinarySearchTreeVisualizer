@@ -72,6 +72,33 @@ public class TreeWindow extends JFrame {
     }
 
     /**
+     * Updates the tree window and highlights the target node along with its
+     * parent and children.
+     *
+     * @param highlightKey the target key to highlight, or null
+     * @param parentKey the parent key to highlight, or null
+     * @param leftKey the left child key to highlight, or null
+     * @param rightKey the right child key to highlight, or null
+     */
+    public void showTreeRelations(final Integer highlightKey, final Integer parentKey,
+            final Integer leftKey, final Integer rightKey) {
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                panel.setHighlightRelations(highlightKey, parentKey, leftKey, rightKey);
+                if (!shown) {
+                    shown = true;
+                    setVisible(true);
+                    split.setDividerLocation(0.5);
+                    console.focusInput();
+                }
+                panel.revalidate();
+                panel.repaint();
+            }
+        });
+    }
+
+    /**
      * Returns the embedded console panel used to redirect standard I/O streams.
      *
      * @return the embedded {@link ConsolePanel}
