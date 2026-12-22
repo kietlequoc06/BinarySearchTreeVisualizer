@@ -10,7 +10,12 @@ import javax.swing.SwingUtilities;
  */
 public class Main {
 
-    private static final Scanner sc = new Scanner(System.in);
+    // [EDIT] Không khởi tạo ở đây, phải đợi System.in được chuyển hướng (xem initWindow)
+    private static Scanner sc;
+
+    // [NEW] Chức năng đầu / cuối của từng module (chỉ số 1..5, ô 0 bỏ trống)
+    private static final int[] MODULE_FIRST = {0, 1, 5, 9, 14, 17};
+    private static final int[] MODULE_LAST = {0, 4, 8, 13, 16, 18};
 
     // Tree visualization window
     private static TreeWindow window = null;
@@ -22,15 +27,42 @@ public class Main {
      */
     public static void main(String[] args) {
         BinarySearchTree tree = new BinarySearchTree();
+        initWindow(tree);
         showTree(tree, null);
 
-        int choice;
+        int choice = 0;                      // [EDIT] gán sẵn 0
+        int module = 0;                      // [NEW] 0 = màn hình chọn module, 1..5 = đang trong module
         do {
-            printMenu();
-            choice = readInt("Choice: ");
-            System.out.println();
+            if (module == 0) {
+                // ===== [NEW] MÀN HÌNH CHỌN MODULE =====
+                showMenu(getModuleMenuText());
+                module = readModule();                // 1..5, hoặc 6 = Exit
+                clearScreen();
+                if (module != 6) {
+                    continue;                         // vào module -> quay lại đầu vòng lặp
+                }
+                choice = 19;                          // chọn Exit -> chạy xuống case 19
+            } else {
+                // ===== [NEW] TRONG MODULE: menu chức năng + chọn chức năng =====
+                showMenu(getFunctionMenuText(module));
+                choice = readFunction();              // -1 = người dùng nhấn Enter (quay lại)
+                clearScreen();                        // xóa kết quả của chức năng trước
+                if (choice == -1) {
+                    module = 0;                       // Enter lần 2 -> ra chọn module
+                    choice = 0;
+                    showTree(tree, null);             // bỏ tô sáng node cũ
+                    continue;
+                }
+                if (choice < MODULE_FIRST[module] || choice > MODULE_LAST[module]) {
+                    System.out.println("Invalid choice. Please pick a function of this module.");
+                    choice = 0;
+                    continue;
+                }
+            }
+            showTree(tree, null);
 
-            switch (choice) {
+            switch (choice) {          // <- giữ nguyên, các case 1..19 không đụng tới
+
                 // ==================== Module 1: Insert & Delete ====================
                 case 1: {
                     Integer addKey = readIntOrCancel(
@@ -439,6 +471,13 @@ public class Main {
                     System.out.println(
                             "Invalid choice. Please enter a number from 1 to 19.");
             }
+            // [NEW] Chạy xong chức năng: GIỮ NGUYÊN kết quả trên màn hình, dặn người dùng
+            if (choice != 19) {
+                System.out.println();
+                System.out.println(">> Press Enter once: choose another function of this module.");
+                System.out.println(">> Press Enter twice: back to module selection.");
+                sc.nextLine();                        // chờ Enter lần 1
+            }
         } while (choice != 19);
     }
 
@@ -449,7 +488,7 @@ public class Main {
      * @param highlightKey the key to highlight, or null
      */
     private static void showTree(final BinarySearchTree tree, final Integer highlightKey) {
-        if (GraphicsEnvironment.isHeadless()) {
+        if (window == null) {      // [EDIT] trước là GraphicsEnvironment.isHeadless()
             tree.display();
             return;
         }
@@ -458,51 +497,173 @@ public class Main {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                if (window == null || !window.isDisplayable()) {
-                    window = new TreeWindow(tree);
-                }
 
                 window.showTree(highlightKey);
             }
         });
     }
 
-    /**
-     * Prints the main menu.
-     */
-    private static void printMenu() {
-        System.out.println("\n================ BINARY SEARCH TREE MENU ================");
-        System.out.println("--- [Module 1: Insert & Delete] ---");
-        System.out.println("1. Insert a value");
-        System.out.println("2. Insert a sequence of values");
-        System.out.println("3. Delete a value");
-        System.out.println("4. Delete the whole tree");
-        System.out.println();
-        System.out.println("--- [Module 2: Search & Query] ---");
-        System.out.println("5. Find a node");
-        System.out.println("6. Find parent / child");
-        System.out.println("7. Find successor / predecessor");
-        System.out.println("8. Find minimum / maximum");
-        System.out.println();
-        System.out.println("--- [Module 3: Traversal & Metrics] ---");
-        System.out.println("9. Traverse the tree (Pre, In, Post, Level-order)");
-        System.out.println("10. Count total nodes and height");
-        System.out.println("11. Count leaf nodes");
-        System.out.println("12. Count internal nodes");
-        System.out.println("13. Count nodes at a specific level");
-        System.out.println();
-        System.out.println("--- [Module 4: Advanced Algorithms] ---");
-        System.out.println("14. Find the k-th smallest element");
-        System.out.println("15. Find nodes in range [L, R]");
-        System.out.println("16. Find Lowest Common Ancestor (LCA)");
-        System.out.println();
-        System.out.println("--- [Module 5: File I/O] ---");
-        System.out.println("17. Import tree data from a text file (.txt)");
-        System.out.println("18. Export tree traversals to a text file (.txt)");
-        System.out.println();
-        System.out.println("---------------------------------------------------------");
-        System.out.println("19. Exit");
-        System.out.println("=========================================================");
+    // [NEW] Tạo cửa sổ + chuyển System.in/out. Gọi 1 lần ở đầu main()
+    private static void initWindow(final BinarySearchTree tree) {
+        if (GraphicsEnvironment.isHeadless()) {
+            sc = new Scanner(System.in);
+            return;
+        }
+
+        try {
+            // Tạo cửa sổ trên luồng giao diện và ĐỢI tạo xong
+            SwingUtilities.invokeAndWait(new Runnable() {
+                @Override
+                public void run() {
+                    window = new TreeWindow(tree);
+                }
+            });
+        } catch (Exception e) {
+            throw new RuntimeException("Cannot create window", e);
+        }
+
+        ConsolePanel console = window.getConsole();
+        System.setOut(console.getOut());      // println -> khung OUTPUT
+        System.setIn(console.getIn());        // Scanner <- gõ trong khung
+        sc = new Scanner(System.in, "UTF-8");
+
+    }
+
+// [NEW] Xóa màn hình output
+    private static void clearScreen() {
+        if (window != null) {
+            window.getConsole().clear();
+        } else {
+            System.out.println();
+        }
+    }
+
+    // [EDIT] Trước là printMenu() in ra console, giờ trả về chuỗi để đưa vào khung MENU
+    private static String getMenuText() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("================ BINARY SEARCH TREE MENU ================\n");
+        sb.append("--- [Module 1: Insert & Delete] ---\n");
+        sb.append("1. Insert a value\n");
+        sb.append("2. Insert a sequence of values\n");
+        sb.append("3. Delete a value\n");
+        sb.append("4. Delete the whole tree\n");
+        sb.append("\n");
+        sb.append("--- [Module 2: Search & Query] ---\n");
+        sb.append("5. Find a node\n");
+        sb.append("6. Find parent / child\n");
+        sb.append("7. Find successor / predecessor\n");
+        sb.append("8. Find minimum / maximum\n");
+        sb.append("\n");
+        sb.append("--- [Module 3: Traversal & Metrics] ---\n");
+        sb.append("9. Traverse the tree (Pre, In, Post, Level-order)\n");
+        sb.append("10. Count total nodes and height\n");
+        sb.append("11. Count leaf nodes\n");
+        sb.append("12. Count internal nodes\n");
+        sb.append("13. Count nodes at a specific level\n");
+        sb.append("\n");
+        sb.append("--- [Module 4: Advanced Algorithms] ---\n");
+        sb.append("14. Find the k-th smallest element\n");
+        sb.append("15. Find nodes in range [L, R]\n");
+        sb.append("16. Find Lowest Common Ancestor (LCA)\n");
+        sb.append("\n");
+        sb.append("--- [Module 5: File I/O] ---\n");
+        sb.append("17. Import tree data from a text file (.txt)\n");
+        sb.append("18. Export tree traversals to a text file (.txt)\n");
+        sb.append("\n");
+        sb.append("---------------------------------------------------------\n");
+        sb.append("19. Exit\n");
+        sb.append("=========================================================\n");
+        return sb.toString();
+    }
+
+    // [NEW] Đưa menu vào khung menu cố định (hoặc in ra console nếu không có cửa sổ)
+    private static void showMenu(String text) {
+        if (window != null) {
+            window.setMenuText(text);
+        } else {
+            System.out.println(text);
+        }
+    }
+
+// [NEW] Menu chọn module
+    private static String getModuleMenuText() {
+        return "================ SELECT A MODULE ================\n"
+                + "1. Module 1: Insert & Delete\n"
+                + "2. Module 2: Search & Query\n"
+                + "3. Module 3: Traversal & Metrics\n"
+                + "4. Module 4: Advanced Algorithms\n"
+                + "5. Module 5: File I/O\n"
+                + "6. Exit\n"
+                + "=================================================";
+    }
+
+// [NEW] Menu chức năng của từng module
+    private static String getFunctionMenuText(int module) {
+        StringBuilder sb = new StringBuilder();
+        switch (module) {
+            case 1:
+                sb.append("=========== MODULE 1: Insert & Delete ===========\n");
+                sb.append("1. Insert a value\n");
+                sb.append("2. Insert a sequence of values\n");
+                sb.append("3. Delete a value\n");
+                sb.append("4. Delete the whole tree\n");
+                break;
+            case 2:
+                sb.append("=========== MODULE 2: Search & Query ===========\n");
+                sb.append("5. Find a node\n");
+                sb.append("6. Find parent / child\n");
+                sb.append("7. Find successor / predecessor\n");
+                sb.append("8. Find minimum / maximum\n");
+                break;
+            case 3:
+                sb.append("======== MODULE 3: Traversal & Metrics ========\n");
+                sb.append("9. Traverse the tree (Pre, In, Post, Level-order)\n");
+                sb.append("10. Count total nodes and height\n");
+                sb.append("11. Count leaf nodes\n");
+                sb.append("12. Count internal nodes\n");
+                sb.append("13. Count nodes at a specific level\n");
+                break;
+            case 4:
+                sb.append("======== MODULE 4: Advanced Algorithms ========\n");
+                sb.append("14. Find the k-th smallest element\n");
+                sb.append("15. Find nodes in range [L, R]\n");
+                sb.append("16. Find Lowest Common Ancestor (LCA)\n");
+                break;
+            default:
+                sb.append("============== MODULE 5: File I/O ==============\n");
+                sb.append("17. Import tree data from a text file (.txt)\n");
+                sb.append("18. Export tree traversals to a text file (.txt)\n");
+        }
+        sb.append("================================================");
+        return sb.toString();
+    }
+
+// [NEW] Đọc module: 1..5 hoặc 6 (Exit)
+    private static int readModule() {
+        int m;
+        do {
+            m = readInt("Select module (1-5, 6 = Exit): ");
+            if (m < 1 || m > 6) {
+                System.out.println("Please choose a number from 1 to 6.");
+            }
+        } while (m < 1 || m > 6);
+        return m;
+    }
+
+// [NEW] Đọc chức năng trong module. Nhấn Enter (để trống) trả về -1 = quay lại chọn module
+    private static int readFunction() {
+        while (true) {
+            System.out.print("Choice (or just press Enter to go back to modules): ");
+            String line = sc.nextLine().trim();
+            if (line.isEmpty()) {
+                return -1;
+            }
+            try {
+                return Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid integer.");
+            }
+        }
     }
 
     /**

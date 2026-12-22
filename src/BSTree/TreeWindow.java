@@ -1,9 +1,15 @@
 package BSTree;
 
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.Toolkit;
+import javax.swing.BorderFactory;
 import javax.swing.JFrame;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 /**
@@ -15,6 +21,11 @@ public class TreeWindow extends JFrame {
 
     private final TreePanel panel;
 
+    private final ConsolePanel console = new ConsolePanel();   // [NEW]
+    private final JTextArea menuArea = new JTextArea();        // [NEW]
+    private final JSplitPane split;                            // [NEW]
+    private boolean shown = false;                             // [NEW]
+
     /**
      * Creates a window for displaying the tree.
      *
@@ -24,17 +35,26 @@ public class TreeWindow extends JFrame {
         super("Binary Search Tree");
         panel = new TreePanel(tree);
 
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        add(new JScrollPane(panel));
-        setSize(900, 520);
+        setDefaultCloseOperation(EXIT_ON_CLOSE); //DISPOSE_ON_CLOSE->EXIT_ON_CLOSE
 
-        // Position the window at the top-right corner of the screen
-        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        setLocation(Math.max(0, screen.width - getWidth() - 20), 40);
+        // [NEW] Nửa dưới: cây
+        JScrollPane treeScroll = new JScrollPane(panel);
+        treeScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new java.awt.Color(150, 150, 150)));
 
-        // Keep the window from stealing focus
-        setFocusableWindowState(false);
-        setAlwaysOnTop(true);
+        // [NEW] Chia dọc: trên = menu + console, dưới = cây
+        split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, console, treeScroll);  // [EDIT] top -> console
+        split.setResizeWeight(0.5);                                              // [EDIT]
+        split.setContinuousLayout(true);
+        split.setBorder(null);                                                   // [NEW]
+        split.setDividerSize(3);
+        add(split);
+        //setSize(900, 520);
+
+        // [EDIT] Mặc định phóng to toàn màn hình
+        setMinimumSize(new Dimension(900, 600));
+        setSize(1280, 800);                      // kích thước khi bấm "thu nhỏ"
+        setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 
     /**
@@ -48,9 +68,35 @@ public class TreeWindow extends JFrame {
             @Override
             public void run() {
                 panel.setHighlight(highlightKey);
-                setVisible(true);
+                //setVisible(true);
+                // [EDIT] Chỉ mở cửa sổ ở lần đầu
+                if (!shown) {
+                    shown = true;
+                    setVisible(true);
+                    split.setDividerLocation(0.5);
+                    console.focusInput();
+                }
                 panel.revalidate();
                 panel.repaint();
+            }
+        });
+    }
+
+    /**
+     * [NEW] Cho Main lấy console để chuyển hướng System.in / System.out.
+     */
+    public ConsolePanel getConsole() {
+        return console;
+    }
+
+    /**
+     * [NEW] Ghi nội dung menu vào khung MENU.
+     */
+    public void setMenuText(final String text) {
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                console.setMenu(text);
             }
         });
     }
