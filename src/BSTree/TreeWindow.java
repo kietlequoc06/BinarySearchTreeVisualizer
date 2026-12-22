@@ -1,75 +1,64 @@
 package BSTree;
 
+import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.awt.Toolkit;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
-import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
 /**
- * Displays the Binary Search Tree in a separate window.
+ * Main application window that combines an embedded interactive console panel
+ * in the upper pane and a scrollable Binary Search Tree visualization in the
+ * lower pane.
  */
 public class TreeWindow extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
     private final TreePanel panel;
-
-    private final ConsolePanel console = new ConsolePanel();   // [NEW]
-    private final JTextArea menuArea = new JTextArea();        // [NEW]
-    private final JSplitPane split;                            // [NEW]
-    private boolean shown = false;                             // [NEW]
+    private final ConsolePanel console = new ConsolePanel();
+    private final JSplitPane split;
+    private boolean shown = false;
 
     /**
-     * Creates a window for displaying the tree.
+     * Creates a window for displaying the console interface and tree visualization.
      *
-     * @param tree the binary search tree
+     * @param tree the binary search tree to visualize
      */
     public TreeWindow(BinarySearchTree tree) {
         super("Binary Search Tree");
         panel = new TreePanel(tree);
 
-        setDefaultCloseOperation(EXIT_ON_CLOSE); //DISPOSE_ON_CLOSE->EXIT_ON_CLOSE
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        // [NEW] Nửa dưới: cây
         JScrollPane treeScroll = new JScrollPane(panel);
-        treeScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new java.awt.Color(150, 150, 150)));
+        treeScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(150, 150, 150)));
 
-        // [NEW] Chia dọc: trên = menu + console, dưới = cây
-        split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, console, treeScroll);  // [EDIT] top -> console
-        split.setResizeWeight(0.5);                                              // [EDIT]
+        split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, console, treeScroll);
+        split.setResizeWeight(0.5);
         split.setContinuousLayout(true);
-        split.setBorder(null);                                                   // [NEW]
+        split.setBorder(null);
         split.setDividerSize(3);
         add(split);
-        //setSize(900, 520);
 
-        // [EDIT] Mặc định phóng to toàn màn hình
         setMinimumSize(new Dimension(900, 600));
-        setSize(1280, 800);                      // kích thước khi bấm "thu nhỏ"
+        setSize(1280, 800);
         setLocationRelativeTo(null);
         setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 
     /**
-     * Displays the window and updates the tree.
+     * Displays the window on first invocation and refreshes the tree panel.
      *
-     * @param highlightKey the key to highlight, or null
+     * @param highlightKey the key to highlight, or {@code null} if no node should be highlighted
      */
     public void showTree(final Integer highlightKey) {
-        // Run Swing operations on the Event Dispatch Thread
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
                 panel.setHighlight(highlightKey);
-                //setVisible(true);
-                // [EDIT] Chỉ mở cửa sổ ở lần đầu
                 if (!shown) {
                     shown = true;
                     setVisible(true);
@@ -110,14 +99,18 @@ public class TreeWindow extends JFrame {
     }
 
     /**
-     * [NEW] Cho Main lấy console để chuyển hướng System.in / System.out.
+     * Returns the embedded console panel used to redirect standard I/O streams.
+     *
+     * @return the embedded {@link ConsolePanel}
      */
     public ConsolePanel getConsole() {
         return console;
     }
 
     /**
-     * [NEW] Ghi nội dung menu vào khung MENU.
+     * Updates the text displayed in the fixed menu area.
+     *
+     * @param text the menu text to display
      */
     public void setMenuText(final String text) {
         SwingUtilities.invokeLater(new Runnable() {
